@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <title>기사 카드배틀</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- 직업 선택 화면 (게임 진입 시 최초 표시) -->
+    <div id="jobSelectScreen" class="start-screen">
+        <h1>⚔️ 카드 인터페이서</h1>
+        <p class="job-select-sub">다룰 카드 계통을 선택하세요</p>
+        <div class="job-select-row">
+            <div class="job-select-card" data-job="knight">
+                <div style="font-size: 4.5rem;">⚔️</div>
+                <div class="job-select-name">기사</div>
+                <div class="job-select-desc">기세를 쌓아 강력한 일격을 노리는 근접 계통</div>
+            </div>
+            <div class="job-select-card" data-job="mage">
+                <div style="font-size: 4.5rem;">🔮</div>
+                <div class="job-select-name">마법사</div>
+                <div class="job-select-desc">거리를 유지하며 화상·동상으로 적을 옭아매는 계통</div>
+            </div>
+        </div>
+        <button id="openMpLobbyBtn" class="mp-entry-btn">🌐 온라인 대전 (베타)</button>
+    </div>
+
+    <!-- ===================== 온라인 대전 로비 ===================== -->
+    <div id="mpLobbyScreen" class="start-screen" style="display:none">
+        <button id="mpBackToJobSelect" class="back-btn">← 뒤로</button>
+        <h1>🌐 온라인 대전</h1>
+
+        <!-- 1단계: 방 만들기 / 참가하기 -->
+        <div id="mpEntryPanel" class="deck-editor" style="max-width:420px;">
+            <div class="deck-editor-header"><span>닉네임</span></div>
+            <input type="text" id="mpNicknameInput" class="stat-input" style="width:100%;" placeholder="닉네임 입력" maxlength="12">
+            <button id="mpCreateRoomBtn" class="btn-start" style="margin-top:16px;">방 만들기</button>
+            <div style="display:flex; gap:8px; margin-top:16px; align-items:center;">
+                <input type="text" id="mpJoinCodeInput" class="stat-input" style="flex:1; text-transform:uppercase;" placeholder="방 코드 입력" maxlength="4">
+                <button id="mpJoinRoomBtn" class="deck-editor-reset">참가</button>
+            </div>
+            <div id="mpEntryError" style="color:#e94560; font-size:0.85rem; margin-top:8px;"></div>
+        </div>
+
+        <!-- 2단계: 방 안 (직업 선택 + 준비) -->
+        <div id="mpRoomPanel" class="deck-editor" style="max-width:520px; display:none;">
+            <div class="deck-editor-header">
+                <span>방 코드: <b id="mpRoomCodeText" style="color:#f5a623;"></b></span>
+                <button id="mpCopyCodeBtn" class="deck-editor-reset">복사</button>
+            </div>
+            <div id="mpPlayerList" style="display:flex; flex-direction:column; gap:8px; margin:12px 0;"></div>
+            <div class="job-select-row" style="gap:14px;">
+                <div class="job-select-card mp-job-pick" data-job="knight" style="padding:20px 28px;">
+                    <div style="font-size:2.5rem;">⚔️</div>
+                    <div class="job-select-name">기사</div>
+                </div>
+                <div class="job-select-card mp-job-pick" data-job="mage" style="padding:20px 28px;">
+                    <div style="font-size:2.5rem;">🔮</div>
+                    <div class="job-select-name">마법사</div>
+                </div>
+            </div>
+            <div class="stat-editor" style="margin-top:14px;">
+                <span>내 최대 HP</span>
+                <input type="number" id="mpHpInput" class="stat-input" value="80" min="1">
+            </div>
+            <button id="mpReadyBtn" class="btn-start" style="margin-top:14px;" disabled>직업을 먼저 선택하세요</button>
+            <div id="mpRoomStatus" style="color:#aaa; font-size:0.85rem; margin-top:10px;"></div>
+        </div>
+    </div>
+
+    <!-- ===================== 온라인 대전 화면 ===================== -->
+    <div id="mpBattleScreen" style="display:none">
+        <button id="mpExitBattleBtn" class="exit-lobby-btn">🚪 나가기</button>
+        <div class="status-icons status-icons-left" id="mpMyStatusIcons"></div>
+        <div class="status-icons status-icons-right" id="mpOppStatusIcons"></div>
+
+        <div class="battle-field">
+            <div class="player-side">
+                <div class="player-info">
+                    <span class="player-name" id="mpMyNameLabel">나</span>
+                    <div class="hp-bar-wrap"><div class="hp-bar green" id="mpMyHpBar"></div></div>
+                    <span class="hp-text">HP: <b id="mpMyHp">80</b> / <span id="mpMyHpMax">80</span></span>
+                    <div class="side-stats">
+                        <span class="stamina-display">⚡ <span id="mpMyStamina">2</span> / <span id="mpMyStaminaMax">6</span></span>
+                        <span class="ki-display" id="mpMyKiRow">🔥 기세 <span id="mpMyKi">0</span></span>
+                        <span class="armor-display">🔰 방어도 <span id="mpMyArmor">0</span></span>
+                    </div>
+                </div>
+                <div class="player-image" id="mpMyImage">🛡️</div>
+                <button id="mpReabsorbBtn" class="reabsorb-btn" style="display:none;">🌊 재흡수 <span class="reabsorb-amount"></span></button>
+            </div>
+
+            <div class="battle-center">
+                <div class="monster-card-area" id="mpOppCardArea"><div class="card-slot">?</div></div>
+                <div class="battle-log" id="mpBattleLog"></div>
+                <div class="player-card-area" id="mpMyCardArea"><div class="card-slot">?</div></div>
+            </div>
+
+            <div class="monster-side">
+                <div class="monster-info">
+                    <span class="monster-name" id="mpOppNameLabel">상대</span>
+                    <div class="hp-bar-wrap"><div class="hp-bar" id="mpOppHpBar"></div></div>
+                    <span class="hp-text">HP: <b id="mpOppHp">80</b> / <span id="mpOppHpMax">80</span></span>
+                    <div class="side-stats">
+                        <span class="armor-display">🔰 방어도 <span id="mpOppArmor">0</span></span>
+                    </div>
+                </div>
+                <div class="monster-image" id="mpOppImage">⚔️</div>
+            </div>
+        </div>
+
+        <div class="hand-area-wrapper">
+            <div id="mpBasicCardArea" class="basic-card-area"></div>
+            <div id="mpHandArea" class="hand-area"></div>
+        </div>
+    </div>
+
+    <!-- ===================== 매치 종료 결과 ===================== -->
+    <div id="mpGameOverOverlay" class="deck-view-overlay" style="display:none;">
+        <div class="deck-view-panel" style="align-items:center; text-align:center;">
+            <div class="game-over-text" id="mpGameOverText">승리!</div>
+            <button id="mpGameOverExitBtn" class="game-over-retry">로비로 나가기</button>
+        </div>
+    </div>
+    <div id="startScreen" class="start-screen" style="display:none">
+        <button id="backToJobSelect" class="back-btn">← 직업 다시 선택</button>
+        <h1>⚔️ <span id="startScreenJobLabel">기사</span> 덱 편성</h1>
+
+        <!-- 덱 편집 패널 -->
+        <div class="deck-editor">
+            <div class="deck-editor-header">
+                <span>덱 편성</span>
+                <span class="deck-editor-total">총 <b id="deckEditorTotal">0</b>장</span>
+                <button id="deckEditorReset" class="deck-editor-reset">기본값으로</button>
+            </div>
+            <div class="deck-editor-list" id="deckEditorList"></div>
+        </div>
+
+        <!-- 능력치 설정 패널 -->
+        <div class="stat-editor">
+            <span>내 최대 HP</span>
+            <input type="number" id="playerHpInput" class="stat-input" value="80" min="1">
+            <button id="statEditorReset" class="deck-editor-reset">기본값으로</button>
+        </div>
+
+        <div class="monster-select">
+            <div class="enemy-preview" data-monster="goblin">
+                <div style="font-size: 5rem;">👺</div>
+                <div class="enemy-name">고블린</div>
+                <div class="enemy-hp">HP <input type="number" class="monster-hp-input stat-input" data-monster="goblin"
+                        value="60" min="1"></div>
+                <button class="btn-start">전투 시작</button>
+            </div>
+            <div class="enemy-preview" data-monster="orc">
+                <div style="font-size: 5rem;">🧌</div>
+                <div class="enemy-name">오크 전사</div>
+                <div class="enemy-hp">HP <input type="number" class="monster-hp-input stat-input" data-monster="orc"
+                        value="90" min="1"></div>
+                <button class="btn-start">전투 시작</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 게임 화면 -->
+    <div id="gameScreen" style="display:none">
+
+        <!-- 전투 중 로비(덱 편성 화면)로 나가는 버튼 -->
+        <button id="exitToLobbyBtn" class="exit-lobby-btn">🚪 나가기</button>
+
+        <!-- 남은 덱 표시 (우측 고정) -->
+        <div class="deck-pile" id="deckPile">
+            <div class="deck-card-back">🂠</div>
+            <div class="deck-tooltip">남은 카드: <span id="deckCountText">0</span>장 (클릭해서 보기)</div>
+        </div>
+
+        <!-- 사용한 카드 더미 표시 (좌측 고정) -->
+        <div class="used-pile" id="usedPile">
+            <div class="deck-card-back">🗑️</div>
+            <div class="used-tooltip">사용한 카드: <span id="usedCountText">0</span>장 (클릭해서 보기)</div>
+        </div>
+
+        <!-- 상태 아이콘 — 플레이어(좌상단) / 몬스터(우상단) -->
+        <div class="status-icons status-icons-left" id="playerStatusIcons"></div>
+        <div class="status-icons status-icons-right" id="monsterStatusIcons"></div>
+
+        <!-- 덱 열람 모달 -->
+        <div class="deck-view-overlay" id="deckViewOverlay" style="display:none;">
+            <div class="deck-view-panel">
+                <div class="deck-view-header">
+                    <span>남은 덱 (<span id="deckViewCount">0</span>장)</span>
+                    <button class="deck-view-close" id="deckViewClose">✕</button>
+                </div>
+                <div class="deck-view-grid" id="deckViewGrid"></div>
+            </div>
+        </div>
+
+        <!-- 사용한 카드 열람 모달 -->
+        <div class="deck-view-overlay" id="usedViewOverlay" style="display:none;">
+            <div class="deck-view-panel">
+                <div class="deck-view-header">
+                    <span>사용한 카드 (<span id="usedViewCount">0</span>장)</span>
+                    <button class="deck-view-close" id="usedViewClose">✕</button>
+                </div>
+                <div class="deck-view-grid" id="usedViewGrid"></div>
+            </div>
+        </div>
+
+        <!-- 몬스터 패턴 풀 열람 모달 -->
+        <div class="deck-view-overlay" id="patternViewOverlay" style="display:none;">
+            <div class="deck-view-panel">
+                <div class="deck-view-header">
+                    <span id="patternViewTitle">몬스터 패턴</span>
+                    <button class="deck-view-close" id="patternViewClose">✕</button>
+                </div>
+                <div class="deck-view-grid" id="patternViewGrid"></div>
+            </div>
+        </div>
+
+        <!-- 카드 사용 기록(히스토리) 열람 모달 -->
+        <div class="deck-view-overlay" id="historyViewOverlay" style="display:none;">
+            <div class="deck-view-panel">
+                <div class="deck-view-header">
+                    <span>카드 사용 기록</span>
+                    <button class="deck-view-close" id="historyViewClose">✕</button>
+                </div>
+                <div class="history-view-list" id="historyViewList"></div>
+            </div>
+        </div>
+
+        <!-- 전투 필드: 플레이어(좌) - 중앙(카드 공개+로그) - 몬스터(우) -->
+        <div class="battle-field">
+
+            <!-- 플레이어 진영 (좌측) -->
+            <div class="player-side">
+                <div class="player-info">
+                    <span class="player-name" id="playerNameLabel">기사</span>
+                    <div class="hp-bar-wrap">
+                        <div class="hp-bar green" id="playerHpBar"></div>
+                    </div>
+                    <span class="hp-text">HP: <b id="playerHp">80</b> / <span id="playerHpMax">80</span></span>
+                    <div class="side-stats">
+                        <span class="stamina-display">⚡ <span id="staminaText">2</span> / <span
+                                id="staminaMaxText">6</span></span>
+                        <span class="ki-display" id="kiResourceDisplay">🔥 기세 <span id="kiText">0</span></span>
+                        <span class="armor-display">🔰 방어도 <span id="armorText">0</span></span>
+                    </div>
+                </div>
+                <div class="player-image" id="playerImage">🛡️</div>
+                <!-- 재흡수 — 마법사 기본 특성. 카드/턴 소모 없이 언제든 누를 수 있는 버튼 -->
+                <button id="reabsorbBtn" class="reabsorb-btn" style="display:none;">
+                    🌊 재흡수 <span class="reabsorb-amount"></span>
+                </button>
+            </div>
+
+            <!-- 중앙: 카드 사용 기록 파일 + 이번 라운드 공개 카드 + 전투 로그 -->
+            <div class="battle-center">
+                <div class="history-pile empty" id="historyPile">
+                    <div class="history-pile-mini history-pile-player" id="historyPlayerMini"></div>
+                    <div class="history-pile-mini history-pile-monster" id="historyMonsterMini"></div>
+                    <div class="history-pile-label">최근 카드 (클릭해서 전체 기록)</div>
+                </div>
+                <div class="monster-card-area" id="monsterCardArea">
+                    <div class="card-slot">?</div>
+                </div>
+                <div class="battle-log" id="battleLog"></div>
+                <div class="player-card-area" id="playerCardArea">
+                    <div class="card-slot">?</div>
+                </div>
+            </div>
+
+            <!-- 몬스터 진영 (우측) -->
+            <div class="monster-side">
+                <div class="monster-info">
+                    <span class="monster-name" id="monsterName">고블린</span>
+                    <div class="hp-bar-wrap">
+                        <div class="hp-bar" id="monsterHpBar"></div>
+                    </div>
+                    <span class="hp-text">HP: <b id="monsterHp">60</b> / <span id="monsterHpMax">60</span></span>
+                    <div class="side-stats">
+                        <span class="armor-display">🔰 방어도 <span id="monsterArmorText">0</span></span>
+                        <span class="rage-display" id="rageDisplay" style="display:none;">
+                            🔥 광폭화
+                            <div class="rage-tooltip" id="rageTooltip">모든 데미지 증가</div>
+                        </span>
+                        <span class="pattern-info-btn" id="patternInfoBtn">
+                            📖 패턴 정보
+                            <div class="pattern-tooltip" id="patternTooltip">패턴 목록 (클릭해서 보기)</div>
+                        </span>
+                    </div>
+                </div>
+                <div class="monster-image" id="monsterImage">👺</div>
+            </div>
+
+        </div>
+
+        <!-- 손패: 기본 카드(고정) + 일반 손패(드로우) -->
+        <div class="hand-area-wrapper">
+            <div id="basicCardArea" class="basic-card-area"></div>
+            <div id="handArea" class="hand-area"></div>
+        </div>
+
+    </div>
+
+    <script src="game.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="mp-client.js"></script>
+</body>
+
+</html>
